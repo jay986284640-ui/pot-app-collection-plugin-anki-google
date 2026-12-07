@@ -40,9 +40,7 @@ async function collection(source, _target, { config = {}, utils } = {}) {
     }
 
     const decks = await anki('deckNames');
-    if (!Array.isArray(decks) || !decks.includes(deck)) {
-        throw new Error(`找不到 Anki 牌组「${deck}」。请在插件设置中填写现有牌组的完整名称。`);
-    }
+    if (!Array.isArray(decks)) throw new Error('AnkiConnect 返回了无效的牌组列表。');
     const fields = await anki('modelFieldNames', { modelName: model });
     if (!Array.isArray(fields) || !fields.includes(front) || !fields.includes(back)) {
         throw new Error(`笔记类型「${model}」缺少字段「${front}」或「${back}」。请检查插件设置。`);
@@ -80,13 +78,11 @@ async function collection(source, _target, { config = {}, utils } = {}) {
         const language = from === 'auto' ? data?.[2] : from;
         const english = /^en(?:-|$)/i.test(language || '');
         const ipa = rows.map(row => plain(row?.[3])).find(isIpa);
-        let phonetics = ipa ? [ipa] : [];
         let examples = unique([
             ...array(data?.[13]?.[0]).map(row => plain(row?.[0], true)),
             ...array(data?.[12]).flatMap(group => array(group?.[1]).map(row => plain(row?.[2], true))),
         ], 3);
         let dictionaryExamples = false;
-        let dictionaryIpa = false;
         let dictionarySources = [];
 
         const senses = array(data?.[1]).flatMap(group => {
@@ -98,29 +94,29 @@ async function collection(source, _target, { config = {}, utils } = {}) {
             return terms.length ? [type ? `${type} · ${terms.join('、')}` : terms.join('、')] : [];
         });
 
-        if (english && setting('dictionary', 'on') !== 'off' && (!phonetics.length || !examples.length)) {
+        if (english && setting('dictionary', 'on') !== 'off' && !examples.length) {
             const extra = await lookupEnglish(fetch, word);
-            if (!phonetics.length && extra.phonetics.length) {
-                phonetics = extra.phonetics;
-                dictionaryIpa = true;
-            }
             if (!examples.length && extra.examples.length) {
                 examples = extra.examples;
                 dictionaryExamples = true;
             }
-            if (dictionaryIpa || dictionaryExamples) dictionarySources = extra.sources;
+            if (dictionaryExamples) dictionarySources = extra.sources;
         }
 
         const sections = [];
-        if (phonetics.length) sections.push(section('音标', phonetics));
+        if (ipa) sections.push(section('音标', [ipa]));
         sections.push(section('释义', unique([translation, ...senses])));
         if (examples.length) sections.push(section('例句', examples));
         answer = sections.join('<br><br>');
-        if (dictionaryIpa || dictionaryExamples) {
+        if (dictionaryExamples) {
             const sources = ['Free Dictionary API', ...dictionarySources].join(' · ');
             // Preserve provenance in the field HTML without displaying it on the card.
             answer += `<!-- ${html(sources).replace(/--/g, '&#45;&#45;')} -->`;
         }
+    }
+
+    if (!decks.includes(deck)) {
+        await anki('createDeck', { deck });
     }
 
     const id = await anki('addNote', {
@@ -175,10 +171,6 @@ async function lookupEnglish(fetch, word) {
         // Dictionary enrichment is optional; keep the Google translation.
     }
     return {
-        phonetics: unique(entries.flatMap(entry => [
-            plain(entry?.phonetic),
-            ...array(entry?.phonetics).map(item => plain(item?.text)),
-        ]), 3).map(ipa => ipa.startsWith('/') || ipa.startsWith('[') ? ipa : `/${ipa}/`),
         examples: unique(entries.flatMap(entry => array(entry?.meanings).flatMap(meaning =>
             array(meaning?.definitions).map(definition => plain(definition?.example))
         )), 3),

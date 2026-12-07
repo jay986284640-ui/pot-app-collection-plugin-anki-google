@@ -13,7 +13,7 @@
     { "key": "from", "display": "原文语言（默认 en，可填 auto）", "type": "input" },
     { "key": "to", "display": "译文语言（默认 zh-CN）", "type": "input" },
     {
-      "key": "dictionary", "display": "英文词典补齐音标和例句", "type": "select",
+      "key": "dictionary", "display": "英文词典补齐例句", "type": "select",
       "options": { "on": "开启", "off": "关闭" }
     }
   ]

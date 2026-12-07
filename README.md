@@ -7,13 +7,13 @@
 | 英文单词（如 `apple`、`don't`、`well-known`） | 选中的单词 | 音标、中文译文和按词性分组的释义、最多三条例句，按服务返回内容展示 |
 | 句子、短语或多行文本 | 原文 | Google 译文 |
 
-默认英译简中。单词按单个拉丁字母词判断，允许撇号和连字符，查词时忽略外围标点。Google 缺少英文 IPA 或例句时会按需请求 Free Dictionary API。词典返回的来源和许可链接记录在 Back 字段的 HTML 注释中。两者都缺少的字段会省略；Google 没有返回译文时不会写入。
+默认英译简中。单词按单个拉丁字母词判断，允许撇号和连字符，查词时忽略外围标点。音标取自 Google 翻译，缺失时省略。Google 缺少英文例句时会按需请求 Free Dictionary API。词典返回的来源和许可链接记录在 Back 字段的 HTML 注释中。两者都缺少的字段会省略；Google 没有返回译文时不会写入。
 
 ## 安装
 
 1. 在 Anki 桌面版打开 **工具 → 插件 → 获取插件**，安装 [AnkiConnect](https://ankiweb.net/shared/info/2055492159)（代码 `2055492159`）。重启 Anki 并保持打开。
 2. 在 Pot 的 **服务设置 → 生词本服务**中安装 `plugin.pot-anki-google.potext`，添加并启用 **Anki · Google 翻译**。
-3. 在该服务中填写 Anki 现有牌组的完整名称，例如 `English::Vocabulary`。留空默认 `Default`。端口默认 `8765`，设置过 AnkiConnect API Key 时填写同一个值。
+3. 在该服务中填写 Anki 牌组的完整名称，例如 `English::Vocabulary`。留空默认 `Default`，目标牌组不存在时会自动创建。端口默认 `8765`，设置过 AnkiConnect API Key 时填写同一个值。
 4. 笔记类型默认 `Basic`，字段默认 `Front` 和 `Back`。如果 Anki 显示为「基础」「正面」「背面」，请在插件中填写 Anki 实际显示的名称。所选类型的卡片模板应在问题面展示正面字段，并在答案面展示背面字段。
 5. 在 Pot 中翻译 `apple` 和 `I have an apple.`，分别点击这个插件的收藏图标。在 Anki 的「浏览」窗口按牌组查看生成的笔记，可用 `tag:pot` 筛选。
 

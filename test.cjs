@@ -20,7 +20,7 @@ function setup({ google, dictionary, config, decks = ['English::Vocabulary'], sa
                 async fetch(url, options) {
                     if (url.startsWith('http://127.0.0.1:')) {
                         calls.push(options.body);
-                        const result = { deckNames: decks, modelFieldNames: ['Front', 'Back', '正面', '背面'], addNote: 123 };
+                        const result = { deckNames: decks, modelFieldNames: ['Front', 'Back', '正面', '背面'], createDeck: 456, addNote: 123 };
                         const error = options.body.action === 'addNote' ? saveError : null;
                         return ok({ result: result[options.body.action], error });
                     }
@@ -49,7 +49,7 @@ test('single word uses Google dictionary data and one back field', async () => {
     assert.equal(calls.some(call => call.url?.includes('dictionaryapi.dev')), false);
 });
 
-test('missing Google IPA and examples use English dictionary and configured Anki fields', async () => {
+test('missing Google IPA stays empty while the dictionary provides examples', async () => {
     const { run, note, calls } = setup({
         google: [[['别', "don't"]], null, 'en'],
         dictionary: [{ phonetic: 'dəʊnt', sourceUrls: ['https://en.wiktionary.org/wiki/dont'], meanings: [{ definitions: [{ example: "Don't worry." }] }] }],
@@ -57,7 +57,8 @@ test('missing Google IPA and examples use English dictionary and configured Anki
     });
     await run('“don’t”');
     assert.equal(note().fields['正面'], '“don’t”');
-    assert.match(note().fields['背面'], /\/dəʊnt\/.*别.*Don&#39;t worry\./);
+    assert.match(note().fields['背面'], /别.*Don&#39;t worry\./);
+    assert.doesNotMatch(note().fields['背面'], /音标|dəʊnt/);
     assert.doesNotMatch(note().fields['背面'].replace(/<!--[\s\S]*?-->/g, ''), /词典来源|wiktionary|<a /i);
     assert.match(note().fields['背面'], /<!-- Free Dictionary API · https:\/\/en\.wiktionary\.org\/wiki\/dont -->/);
     assert.equal(note().modelName, '基础');
@@ -85,13 +86,11 @@ test('dictionary can be disabled and missing enrichment does not block saving', 
     assert.equal(calls.length, 4);
 });
 
-test('HTTP 429 and missing deck produce errors without inserting', async () => {
+test('HTTP 429 produces an error without inserting', async () => {
     const throttled = setup({ google: { ok: false, status: 429 } });
     await assert.rejects(throttled.run('apple'), /429/);
     assert.equal(throttled.note(), undefined);
-    const missing = setup({ decks: ['Default'] });
-    await assert.rejects(missing.run('apple'), /找不到 Anki 牌组/);
-    assert.equal(missing.calls.length, 1);
+
 });
 
 test('Anki duplicate error propagates to Pot', async () => {
@@ -103,4 +102,14 @@ test('Anki duplicate error propagates to Pot', async () => {
     await assert.rejects(run('apple'), /duplicate/);
     assert.equal(note().options.duplicateScope, 'deck');
     assert.equal(note().options.allowDuplicate, false);
+});
+
+test('creates the target deck when it is missing, including the Default fallback', async () => {
+    for (const [deck, expected] of [['English::Vocabulary', 'English::Vocabulary'], ['', 'Default']]) {
+        const { run, note, calls } = setup({ decks: [], config: { deck }, google: [[['你好。']]] });
+        await run('How are you?');
+        const create = calls.find(call => call.action === 'createDeck');
+        assert.equal(create.params.deck, expected);
+        assert.equal(note().deckName, expected);
+    }
 });
