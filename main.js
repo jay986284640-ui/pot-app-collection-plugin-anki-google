@@ -115,13 +115,12 @@ async function collection(source, _target, { config = {}, utils } = {}) {
         if (phonetics.length) sections.push(section('音标', phonetics));
         sections.push(section('释义', unique([translation, ...senses])));
         if (examples.length) sections.push(section('例句', examples));
-        if (dictionaryIpa || dictionaryExamples) {
-            const credits = dictionarySources.length
-                ? dictionarySources.map(url => `<a href="${html(url)}">${html(url)}</a>`).join(' · ')
-                : 'Free Dictionary API';
-            sections.push(`<small>补充词典来源 · ${credits}</small>`);
-        }
         answer = sections.join('<br><br>');
+        if (dictionaryIpa || dictionaryExamples) {
+            const sources = ['Free Dictionary API', ...dictionarySources].join(' · ');
+            // Preserve provenance in the field HTML without displaying it on the card.
+            answer += `<!-- ${html(sources).replace(/--/g, '&#45;&#45;')} -->`;
+        }
     }
 
     const id = await anki('addNote', {

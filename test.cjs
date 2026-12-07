@@ -52,12 +52,14 @@ test('single word uses Google dictionary data and one back field', async () => {
 test('missing Google IPA and examples use English dictionary and configured Anki fields', async () => {
     const { run, note, calls } = setup({
         google: [[['别', "don't"]], null, 'en'],
-        dictionary: [{ phonetic: 'dəʊnt', meanings: [{ definitions: [{ example: "Don't worry." }] }] }],
+        dictionary: [{ phonetic: 'dəʊnt', sourceUrls: ['https://en.wiktionary.org/wiki/dont'], meanings: [{ definitions: [{ example: "Don't worry." }] }] }],
         config: { from: 'auto', front: '正面', back: '背面', model: '基础', apiKey: 'test-key' },
     });
     await run('“don’t”');
     assert.equal(note().fields['正面'], '“don’t”');
     assert.match(note().fields['背面'], /\/dəʊnt\/.*别.*Don&#39;t worry\./);
+    assert.doesNotMatch(note().fields['背面'].replace(/<!--[\s\S]*?-->/g, ''), /词典来源|wiktionary|<a /i);
+    assert.match(note().fields['背面'], /<!-- Free Dictionary API · https:\/\/en\.wiktionary\.org\/wiki\/dont -->/);
     assert.equal(note().modelName, '基础');
     assert.equal(calls[0].key, 'test-key');
     assert.equal(calls[2].options.query.q, 'don’t');
